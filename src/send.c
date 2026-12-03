@@ -17,5 +17,5 @@ void paw_send( process *p, data d )
     if ( n == -1 )
         perror( "paw_send: write" );
     if ( paw_argflag( "DEBUG" ) && p->log_level >= 1 )
-        paw_debug_bytes_type( d, 1 );
+        paw_debug_bytes_type( d, DUMP_TX );
 }

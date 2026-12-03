@@ -5,14 +5,41 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#define ANSI_COLOR_RED   "\x1b[31m"
-#define ANSI_COLOR_GRAY  "\x1b[90m"
-#define ANSI_COLOR_RESET "\x1b[0m"
+#define ANSI_COLOR_RED     "\x1b[31m"
+#define ANSI_COLOR_GRAY    "\x1b[90m"
+#define ANSI_COLOR_RESET   "\x1b[0m"
+#define ANSI_COLOR_CYAN    "\e[0;36m"
+#define ANSI_COLOR_MAGENTA "\e[0;35m"
+#define ANSI_COLOR_BLUE    "\e[0;34m"
+
+#define MIN_PRINTABLE_BYTE 33
+#define MAX_PRINTABLE_BYTE 126
+
+#define DUMP_TX  0
+#define DUMP_RX  1
+#define DUMP_RAW 2
 
 #define paw_add( p, s )       paw_add_data( ( p ), (uint8_t *) ( s ), sizeof( s ) - 1 )
 #define paw_recvuntil( p, s ) paw_recvuntil_n( ( p ), ( s ), sizeof( s ) - 1 )
 #define paw_add_repeat( p, s, times )                                                              \
     paw_add_repeat_data( ( p ), (uint8_t *) ( s ), sizeof( s ) - 1, ( times ) )
+
+#define paw_info( p, s, ... )                                                                      \
+    paw_log( ( p ), PAW_LOG_INFO, "[i]", ANSI_COLOR_BLUE, s, ##__VA_ARGS__ )
+#define paw_warn( p, s, ... )                                                                      \
+    paw_log( ( p ), PAW_LOG_WARN, "[w]", ANSI_COLOR_MAGENTA, s, ##__VA_ARGS__ )
+#define paw_error( p, s, ... )                                                                     \
+    paw_log( ( p ), PAW_LOG_ERROR, "[e]", ANSI_COLOR_RED, s, ##__VA_ARGS__ )
+
+enum paw_log_level
+{
+    PAW_LOG_SILENT = 0,  // nothing
+    PAW_LOG_ERROR  = 1,  // failed writes/reads, EPIPE, fork/exec failure
+    PAW_LOG_WARN   = 2,  // unexpected EOF, partial reads, timeouts
+    PAW_LOG_INFO   = 3,  // process started/terminated, user messages (paw_info)
+    PAW_LOG_DEBUG  = 4   // send/recv hexdump
+};
+
 typedef struct
 {
     int   pin;
@@ -53,5 +80,6 @@ void paw_free( data d );
 void paw_debug( data d );
 
 void paw_close( process *p );
+void paw_log( process *p, int level, char *prefix, char *color, char *format, ... );
 
 #endif

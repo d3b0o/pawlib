@@ -6,7 +6,7 @@
 int main()
 {
     process *p   = paw_open_process( "./restaurant_patched" );
-    p->log_level = 1;
+    p->log_level = PAW_LOG_DEBUG;
 
     int rip_offset = 40;
 

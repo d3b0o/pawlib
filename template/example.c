@@ -4,7 +4,12 @@
 
 int main()
 {
-    process *p = paw_open_process( "ls" );
+    process *p   = paw_open_process( "ls" );
+    p->log_level = PAW_LOG_ERROR;
+
+    paw_info( p, "example info message" );
+    paw_warn( p, "example warn message" );
+    paw_error( p, "example error message" );
 
     paw_recv( p, 2 );
     paw_recvuntil( p, "src" );
