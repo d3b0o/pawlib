@@ -42,6 +42,7 @@ process *paw_open_process( char *file )
     if ( pid == 0 )
     {
         dup2( pipe_sf[1], 1 );
+        dup2( pipe_sf[1], 2 );
         dup2( pipe_fs[0], 0 );
         close( pipe_sf[0] );
         close( pipe_sf[1] );
