@@ -5,7 +5,7 @@
 int main()
 {
     process *p   = paw_open_process( "ls" );
-    p->log_level = PAW_LOG_ERROR;
+    p->log_level = PAW_LOG_DEBUG;
 
     paw_info( p, "example info message" );
     paw_warn( p, "example warn message" );
@@ -19,7 +19,8 @@ int main()
     data payload = paw_init_data();
     paw_add( &payload, "HELLO\n\x00" );
 
-    paw_debug( payload );
+    paw_hexdump( payload );
+    paw_hexdump_file( "out.txt", payload );
 
     paw_add_repeat( &payload, "AB", 10 );
 

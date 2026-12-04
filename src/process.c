@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "pawlib.h"
 
 #include <signal.h>
 #include <stdio.h>
@@ -61,6 +62,6 @@ process *paw_open_process( char *file )
     p->pid       = pid;
     p->log_level = 1;
 
-    paw_print_status( p );
+    // paw_print_status( p );
     return p;
 }

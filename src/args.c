@@ -1,5 +1,7 @@
 #include "internal.h"
+#include "pawlib.h"
 
+#include <stdbool.h>
 #include <string.h>
 
 static int    paw_argc = 0;
@@ -21,11 +23,11 @@ void paw_args( int argc, char **argv )
     paw_argv = argv;
 }
 
-int paw_argflag( const char *name )
+bool paw_is_argflag( const char *name )
 {
     for ( int i = 1; i < paw_argc; i++ )
         if ( strcmp( paw_argv[i], name ) == 0 )
-            return 1;
+            return true;
 
-    return 0;
+    return false;
 }

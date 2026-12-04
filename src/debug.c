@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "pawlib.h"
 
 #include <poll.h>
 #include <signal.h>
@@ -10,19 +11,24 @@
 #include <sys/ioctl.h>
 #include <unistd.h>
 
-void paw_debug( data d )
+static bool paw_debug_forced()
 {
-    paw_debug_bytes_type( d, DUMP_RAW );
+    static int cached = -1;
+    if ( cached < 0 )
+        cached = paw_is_argflag( "DEBUG" ) ? true : false;
+    return cached;
 }
 
-bool paw_should_log( int process_level, int level )
+bool paw_should_log( process *p, int level )
 {
-    return ( process_level <= level );
+    if ( paw_debug_forced() )
+        return true;
+    return p->log_level >= level;
 }
 
 void paw_log( process *p, int level, char *prefix, char *color, char *format, ... )
 {
-    if ( paw_should_log( p->log_level, level ) )
+    if ( paw_should_log( p, level ) )
     {
         va_list args;
         va_start( args, format );
@@ -35,7 +41,30 @@ void paw_log( process *p, int level, char *prefix, char *color, char *format, ..
     }
 }
 
-void paw_debug_bytes_type( data d, int via )
+void paw_hexdump_file( char *filename, data d )
+{
+    FILE *f;
+
+    f = fopen( filename, "w" );
+    if ( f == NULL )
+    {
+        printf( "Error opening file" );  // TODO: Change to paw_error
+        return;
+    }
+
+    paw_hexdump_core( f, d, DUMP_RAW );
+    fclose( f );
+}
+
+void paw_debug_core( FILE *out, process *p, data d, int via, int level )
+{
+    if ( paw_should_log( p, level ) )
+    {
+        paw_hexdump_core( out, d, via );
+    }
+}
+
+void paw_hexdump_core( FILE *out, data d, int via )
 {
     int            bytes_per_line;
     int            max_bytes_per_line = 16;
@@ -58,43 +87,43 @@ void paw_debug_bytes_type( data d, int via )
     {
         if ( via == DUMP_RX )
         {
-            printf( ANSI_COLOR_GRAY "-> " ANSI_COLOR_RESET );
+            fprintf( out, ANSI_COLOR_GRAY PAW_TX_PREFIX " " ANSI_COLOR_RESET );
         }
         else if ( via == DUMP_TX )
         {
-            printf( ANSI_COLOR_GRAY "<- " ANSI_COLOR_RESET );
+            fprintf( out, ANSI_COLOR_GRAY PAW_RX_PREFIX " " ANSI_COLOR_RESET );
         }
         else if ( via == DUMP_RAW )
         {
-            printf( ANSI_COLOR_GRAY "-- " ANSI_COLOR_RESET );
+            fprintf( out, ANSI_COLOR_GRAY PAW_RAW_PREFIX " " ANSI_COLOR_RESET );
         }
-        printf( ANSI_COLOR_GRAY "%08zx: " ANSI_COLOR_RESET, i );
+        fprintf( out, ANSI_COLOR_GRAY "%08zx: " ANSI_COLOR_RESET, i );
 
         for ( int x = 0; x < bytes_per_line; x++ )
         {
             if ( x % 4 == 0 && x > 0 )
             {
-                printf( " " );
+                fprintf( out, " " );
             }
             if ( i + x > max_index )
             {
-                printf( "   " );
+                fprintf( out, "   " );
             }
             else
             {
                 current_byte = d.data[i + x];
                 if ( current_byte > MIN_PRINTABLE_BYTE && current_byte < MAX_PRINTABLE_BYTE )
                 {
-                    printf( "%2x ", current_byte );
+                    fprintf( out, "%2x ", current_byte );
                 }
                 else
                 {
-                    printf( ANSI_COLOR_CYAN "%02x " ANSI_COLOR_RESET, current_byte );
+                    fprintf( out, ANSI_COLOR_CYAN "%02x " ANSI_COLOR_RESET, current_byte );
                 }
             }
         }
 
-        printf( "| " );
+        fprintf( out, "| " );
         for ( x = 0; x < bytes_per_line; x++ )
         {
             if ( i + x > max_index )
@@ -104,15 +133,15 @@ void paw_debug_bytes_type( data d, int via )
             current_byte = d.data[i + x];
             if ( current_byte > MIN_PRINTABLE_BYTE && current_byte < MAX_PRINTABLE_BYTE )
             {
-                printf( "%c", current_byte );
+                fprintf( out, "%c", current_byte );
             }
             else
             {
-                printf( ANSI_COLOR_CYAN "@" ANSI_COLOR_RESET );
+                fprintf( out, ANSI_COLOR_CYAN "@" ANSI_COLOR_RESET );
             }
         }
-        printf( "\n" );
+        fprintf( out, "\n" );
     }
 
-    printf( "\n" );
+    fprintf( out, "\n" );
 }
